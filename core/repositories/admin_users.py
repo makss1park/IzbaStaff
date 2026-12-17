@@ -4,7 +4,10 @@ from __future__ import annotations
 from typing import Any
 
 from core.db import execute, fetch_one
-from core.repositories._sql import paginate
+from core.repositories._sql import order_by, paginate
+
+# Сортировка списка веб-админов: ключ из запроса → колонка.
+_ADMIN_SORT = {"login": "username", "role": "role", "status": "is_active", "created": "created_at"}
 
 
 async def get_by_username(username: str) -> dict[str, Any] | None:
@@ -21,9 +24,10 @@ async def set_password_hash(admin_id: int, password_hash: str) -> None:
     )
 
 
-async def list_page(page: int, page_size: int) -> dict[str, Any]:
+async def list_page(page: int, page_size: int, sort: str = "", direction: str = "") -> dict[str, Any]:
     return await paginate(
-        "SELECT id, username, role, is_active, created_at, updated_at FROM admin_users ORDER BY username ASC",
+        "SELECT id, username, role, is_active, created_at, updated_at FROM admin_users "
+        f"ORDER BY {order_by(sort, direction, _ADMIN_SORT, 'username ASC', 'id ASC')}",
         "SELECT COUNT(*) AS cnt FROM admin_users",
         (),
         page,

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, person, empty, export_link, employee_select, date_range, reset_link %}
+{% from '_ui.html' import icon, person, empty, export_link, employee_select, date_range, reset_link, sort_th, sort_hidden, sort_qs %}
 {% block title %}Смены{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -8,7 +8,7 @@
     <p class="subtitle">{{ (data.total or 0)|num }} {{ data.total|plural('смена', 'смены', 'смен') }} по фильтру</p>
   </div>
   <div class="actions">
-    {{ export_link('/web/shifts?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&status=' ~ (filters.status|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode)) }}
+    {{ export_link('/web/shifts?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&status=' ~ (filters.status|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode) ~ sort_qs(filters)) }}
   </div>
 </div>
 
@@ -23,13 +23,22 @@
     </select>
   </label>
   {{ date_range(filters) }}
+  {{ sort_hidden(filters) }}
   {{ reset_link(filters, '/web/shifts', ['employee_id', 'status', 'date_from', 'date_to']) }}
 </form>
 
 <div class="card">
   <div class="table-wrap">
     <table class="table-hover">
-      <thead><tr><th>Сотрудник</th><th>Открыта</th><th>Закрыта</th><th class="text-right">Часы</th><th class="text-right">Опоздание</th><th class="text-right">Сумма</th><th></th></tr></thead>
+      <thead><tr>
+        {{ sort_th('Сотрудник', 'employee', filters) }}
+        {{ sort_th('Открыта', 'opened', filters, 'desc') }}
+        {{ sort_th('Закрыта', 'closed', filters, 'desc') }}
+        {{ sort_th('Часы', 'hours', filters, 'desc', 'text-right') }}
+        {{ sort_th('Опоздание', 'late', filters, 'desc', 'text-right') }}
+        {{ sort_th('Сумма', 'amount', filters, 'desc', 'text-right') }}
+        <th></th>
+      </tr></thead>
       <tbody>
       {% for item in data['items'] %}
         <tr data-href="/web/shifts/{{ item.id }}">

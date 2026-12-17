@@ -15,9 +15,14 @@ PAGE_SIZE = 20
 
 @router.get('')
 @require_role('superadmin')
-async def admins_list(request: Request, page: int = Query(1)):
-    data = await admin_users_repo.list_page(parse_page(page), PAGE_SIZE)
-    return render(request, 'admins.html', {'data': data, 'filters': {}})
+async def admins_list(
+    request: Request,
+    page: int = Query(1),
+    sort: str = Query(''),
+    direction: str = Query('', alias='dir'),
+):
+    data = await admin_users_repo.list_page(parse_page(page), PAGE_SIZE, sort=sort, direction=direction)
+    return render(request, 'admins.html', {'data': data, 'filters': {'sort': sort, 'dir': direction}})
 
 
 @router.post('/create')

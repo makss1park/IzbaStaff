@@ -30,6 +30,8 @@ async def payroll_list(
     date_from: str = Query(''),
     date_to: str = Query(''),
     status: str = Query('all'),
+    sort: str = Query(''),
+    direction: str = Query('', alias='dir'),
     export: str | None = Query(None),
 ):
     normalized_employee_id = parse_employee_id(employee_id)
@@ -41,6 +43,8 @@ async def payroll_list(
         status=status,
         page=parse_page(page),
         page_size=PAGE_SIZE,
+        sort=sort,
+        direction=direction,
     )
 
     if export == 'xlsx':
@@ -60,6 +64,8 @@ async def payroll_list(
             'date_from': date_from,
             'date_to': date_to,
             'status': status,
+            'sort': sort,
+            'dir': direction,
         },
         **await employee_filter_context(normalized_employee_id),
     })

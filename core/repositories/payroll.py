@@ -4,7 +4,18 @@ from datetime import datetime
 from typing import Any
 
 from core.db import execute, fetch_all, fetch_one
-from core.repositories._sql import Where, like, paginate
+from core.repositories._sql import Where, like, order_by, paginate
+
+# Сортировка списка зарплатных периодов в веб-админке: ключ из запроса → выражение SQL.
+_PERIOD_SORT = {
+    "employee": "COALESCE(NULLIF(u.full_name, ''), u.username)",
+    "period": "p.start_at",
+    "shifts": "shift_count",
+    "hours": "hours_worked",
+    "salary": "salary_amount",
+    "fines": "fines_amount",
+    "net": "net_amount",
+}
 
 
 async def get_open_period(user_id: int) -> dict[str, Any] | None:
@@ -104,6 +115,8 @@ async def search_page_with_summary(
     status: str = "all",
     page: int,
     page_size: int,
+    sort: str = "",
+    direction: str = "",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Страница периодов с начислениями и сводка по всем периодам, попавшим под фильтр."""
     where = _periods_where(
@@ -128,7 +141,7 @@ async def search_page_with_summary(
         LEFT JOIN ({_SHIFT_AGG_SQL}) sh ON sh.payroll_period_id = p.id
         LEFT JOIN ({_FINES_AGG_SQL}) fi ON fi.payroll_period_id = p.id
         WHERE {where.sql}
-        ORDER BY p.start_at DESC, p.id DESC
+        ORDER BY {order_by(sort, direction, _PERIOD_SORT, "p.start_at DESC, p.id DESC", "p.id DESC")}
     """
     count_query = f"SELECT COUNT(*) AS cnt FROM payroll_periods p JOIN users u ON u.id=p.user_id WHERE {where.sql}"
 

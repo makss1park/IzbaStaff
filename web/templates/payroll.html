@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, stat, person, empty, export_link, employee_select, date_range, reset_link %}
+{% from '_ui.html' import icon, stat, person, empty, export_link, employee_select, date_range, reset_link, sort_th, sort_hidden, sort_qs %}
 {% block title %}Зарплатные периоды{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -8,7 +8,7 @@
     <p class="subtitle">{{ (data.total or 0)|num }} {{ data.total|plural('период', 'периода', 'периодов') }} по фильтру</p>
   </div>
   <div class="actions">
-    {{ export_link('/web/payroll?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode) ~ '&status=' ~ (filters.status|urlencode)) }}
+    {{ export_link('/web/payroll?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode) ~ '&status=' ~ (filters.status|urlencode) ~ sort_qs(filters)) }}
   </div>
 </div>
 
@@ -24,6 +24,7 @@
     </select>
   </label>
   {{ date_range(filters) }}
+  {{ sort_hidden(filters) }}
   {{ reset_link(filters, '/web/payroll', ['employee_id', 'status', 'date_from', 'date_to']) }}
 </form>
 
@@ -38,7 +39,16 @@
 <div class="card mt">
   <div class="table-wrap">
     <table class="table-hover">
-      <thead><tr><th>Сотрудник</th><th>Период</th><th class="text-right">Смены</th><th class="text-right">Часы</th><th class="text-right">Начислено</th><th class="text-right">Штрафы</th><th class="text-right">К выплате</th><th></th></tr></thead>
+      <thead><tr>
+        {{ sort_th('Сотрудник', 'employee', filters) }}
+        {{ sort_th('Период', 'period', filters, 'desc') }}
+        {{ sort_th('Смены', 'shifts', filters, 'desc', 'text-right') }}
+        {{ sort_th('Часы', 'hours', filters, 'desc', 'text-right') }}
+        {{ sort_th('Начислено', 'salary', filters, 'desc', 'text-right') }}
+        {{ sort_th('Штрафы', 'fines', filters, 'desc', 'text-right') }}
+        {{ sort_th('К выплате', 'net', filters, 'desc', 'text-right') }}
+        <th></th>
+      </tr></thead>
       <tbody>
       {% for item in data['items'] %}
         <tr data-href="/web/payroll/{{ item.id }}">

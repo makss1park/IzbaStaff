@@ -22,9 +22,11 @@ async def employees_list(
     page: int = Query(1),
     q: str = Query(''),
     status: str = Query('all'),
+    sort: str = Query(''),
+    direction: str = Query('', alias='dir'),
     export: str | None = Query(None),
 ):
-    data = await users_repo.search_page(query=q, status=status, page=parse_page(page), page_size=PAGE_SIZE)
+    data = await users_repo.search_page(query=q, status=status, page=parse_page(page), page_size=PAGE_SIZE, sort=sort, direction=direction)
 
     if export == 'xlsx':
         rows = [
@@ -33,7 +35,7 @@ async def employees_list(
         ]
         return xlsx_response('employees.xlsx', 'Employees', ['ID', 'ФИО', 'Username', 'Телефон', 'Роль', 'Ставка', 'Активен', 'Дни', 'Начало', 'Конец'], rows)
 
-    return render(request, 'employees.html', {'data': data, 'filters': {'q': q, 'status': status}})
+    return render(request, 'employees.html', {'data': data, 'filters': {'q': q, 'status': status, 'sort': sort, 'dir': direction}})
 
 
 @router.get('/{user_id}')

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, empty %}
+{% from '_ui.html' import icon, empty, js_th %}
 {% block title %}Настройки{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -25,14 +25,14 @@
   <div class="card">
     <div class="card-header"><h2>Все параметры</h2><span class="hint">только просмотр</span></div>
     <div class="table-wrap">
-      <table>
-        <thead><tr><th>Ключ</th><th>Значение</th><th>Обновлено</th></tr></thead>
+      <table class="js-sort">
+        <thead><tr>{{ js_th('Ключ') }}{{ js_th('Значение') }}{{ js_th('Обновлено', 'date') }}</tr></thead>
         <tbody>
         {% for row in settings_rows %}
           <tr>
             <td><code>{{ row.key }}</code></td>
             <td style="word-break:break-word">{{ row.value }}</td>
-            <td class="nowrap muted">{{ row.updated_at|dt }}</td>
+            <td class="nowrap muted" data-sort-value="{{ row.updated_at or '' }}">{{ row.updated_at|dt }}</td>
           </tr>
         {% else %}
           <tr><td colspan="3" class="empty-cell">{{ empty('Параметров пока нет', '', 'settings') }}</td></tr>

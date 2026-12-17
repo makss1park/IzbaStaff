@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, stat, empty, export_link %}
+{% from '_ui.html' import icon, stat, empty, export_link, js_th %}
 {% block title %}Зарплатный период{% endblock %}
 {% block content %}
 {% if period %}
@@ -36,16 +36,16 @@
     <div class="card">
       <div class="card-header"><h2>Смены периода</h2><span class="hint">{{ shifts|length }} {{ shifts|length|plural('смена', 'смены', 'смен') }}</span></div>
       <div class="table-wrap">
-        <table class="table-hover">
-          <thead><tr><th>Открыта</th><th>Закрыта</th><th class="text-right">Часы</th><th class="text-right">Опоздание</th><th class="text-right">Сумма</th><th></th></tr></thead>
+        <table class="table-hover js-sort">
+          <thead><tr>{{ js_th('Открыта', 'date') }}{{ js_th('Закрыта', 'date') }}{{ js_th('Часы', 'num', 'text-right') }}{{ js_th('Опоздание', 'num', 'text-right') }}{{ js_th('Сумма', 'num', 'text-right') }}<th></th></tr></thead>
           <tbody>
           {% for s in shifts %}
             <tr data-href="/web/shifts/{{ s.id }}">
-              <td class="nowrap">{{ s.opened_at|dt }}</td>
-              <td class="nowrap">{% if s.closed_at %}{{ s.closed_at|dt }}{% else %}<span class="badge badge-green">На смене</span>{% endif %}</td>
-              <td class="text-right num">{{ s.duration_hours|hours }}</td>
-              <td class="text-right num">{% if s.late_minutes and s.late_minutes|float > 0 %}<span class="badge badge-amber plain">{{ s.late_minutes|num }} мин</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-              <td class="text-right num strong">{{ s.salary_amount|money }}</td>
+              <td class="nowrap" data-sort-value="{{ s.opened_at }}">{{ s.opened_at|dt }}</td>
+              <td class="nowrap" data-sort-value="{{ s.closed_at or '9999' }}">{% if s.closed_at %}{{ s.closed_at|dt }}{% else %}<span class="badge badge-green">На смене</span>{% endif %}</td>
+              <td class="text-right num" data-sort-value="{{ s.duration_hours or 0 }}">{{ s.duration_hours|hours }}</td>
+              <td class="text-right num" data-sort-value="{{ s.late_minutes or 0 }}">{% if s.late_minutes and s.late_minutes|float > 0 %}<span class="badge badge-amber plain">{{ s.late_minutes|num }} мин</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td class="text-right num strong" data-sort-value="{{ s.salary_amount or 0 }}">{{ s.salary_amount|money }}</td>
               <td class="cell-actions"><a class="row-arrow" href="/web/shifts/{{ s.id }}" aria-label="Открыть">{{ icon('chevron-right') }}</a></td>
             </tr>
           {% else %}

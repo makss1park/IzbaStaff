@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, person, active_badge, role_badge, empty %}
+{% from '_ui.html' import icon, person, active_badge, role_badge, empty, sort_th %}
 {% block title %}Веб-админы{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -30,7 +30,7 @@
     <div class="card-header"><h2>Администраторы</h2><span class="hint">{{ (data.total or 0)|num }}</span></div>
     <div class="table-wrap">
       <table class="table-hover">
-        <thead><tr><th>Логин</th><th>Роль</th><th>Статус</th><th></th></tr></thead>
+        <thead><tr>{{ sort_th('Логин', 'login', filters) }}{{ sort_th('Роль', 'role', filters) }}{{ sort_th('Статус', 'status', filters, 'desc') }}<th></th></tr></thead>
         <tbody>
         {% for item in data['items'] %}
           {% set is_me = current_admin and current_admin.id == item.id %}

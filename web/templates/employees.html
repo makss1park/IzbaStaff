@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, person, active_badge, role_badge, empty, export_link, reset_link %}
+{% from '_ui.html' import icon, person, active_badge, role_badge, empty, export_link, reset_link, sort_th, sort_hidden, sort_qs %}
 {% block title %}Сотрудники{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -8,7 +8,7 @@
     <p class="subtitle">{{ (data.total or 0)|num }} {{ data.total|plural('сотрудник', 'сотрудника', 'сотрудников') }}</p>
   </div>
   <div class="actions">
-    {{ export_link('/web/employees?export=xlsx&q=' ~ (filters.q|urlencode) ~ '&status=' ~ (filters.status|urlencode)) }}
+    {{ export_link('/web/employees?export=xlsx&q=' ~ (filters.q|urlencode) ~ '&status=' ~ (filters.status|urlencode) ~ sort_qs(filters)) }}
   </div>
 </div>
 
@@ -25,13 +25,21 @@
       <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Неактивные</option>
     </select>
   </label>
+  {{ sort_hidden(filters) }}
   {{ reset_link(filters, '/web/employees', ['q', 'status']) }}
 </form>
 
 <div class="card">
   <div class="table-wrap">
     <table class="table-hover">
-      <thead><tr><th>Сотрудник</th><th>Телефон</th><th>Роль</th><th class="text-right">Ставка в час</th><th>Статус</th><th></th></tr></thead>
+      <thead><tr>
+        {{ sort_th('Сотрудник', 'name', filters) }}
+        {{ sort_th('Телефон', 'phone', filters) }}
+        {{ sort_th('Роль', 'role', filters) }}
+        {{ sort_th('Ставка в час', 'rate', filters, 'desc', 'text-right') }}
+        {{ sort_th('Статус', 'status', filters, 'desc') }}
+        <th></th>
+      </tr></thead>
       <tbody>
       {% for item in data['items'] %}
         <tr data-href="/web/employees/{{ item.id }}">

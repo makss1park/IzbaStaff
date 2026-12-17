@@ -4,7 +4,17 @@ from datetime import datetime
 from typing import Any
 
 from core.db import execute, fetch_all, fetch_one
-from core.repositories._sql import Where, like, paginate
+from core.repositories._sql import Where, like, order_by, paginate
+
+# Сортировка списка смен в веб-админке: ключ из запроса → выражение SQL.
+_SHIFT_SORT = {
+    "employee": "COALESCE(NULLIF(u.full_name, ''), u.username)",
+    "opened": "s.opened_at",
+    "closed": "s.closed_at",
+    "hours": "s.duration_seconds",
+    "late": "s.late_seconds",
+    "amount": "salary_amount",
+}
 
 
 async def get_by_id(shift_id: int) -> dict[str, Any] | None:
@@ -128,6 +138,8 @@ async def search_page(
     date_to: str = "",
     page: int,
     page_size: int,
+    sort: str = "",
+    direction: str = "",
 ) -> dict[str, Any]:
     where = Where()
     if employee_id:
@@ -152,7 +164,7 @@ async def search_page(
         FROM shifts s
         JOIN users u ON u.id=s.user_id
         WHERE {where.sql}
-        ORDER BY s.opened_at DESC
+        ORDER BY {order_by(sort, direction, _SHIFT_SORT, "s.opened_at DESC", "s.id DESC")}
     """
     count_query = f"SELECT COUNT(*) AS cnt FROM shifts s JOIN users u ON u.id=s.user_id WHERE {where.sql}"
     return await paginate(base_query, count_query, where.params, page, page_size)

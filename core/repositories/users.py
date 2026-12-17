@@ -4,7 +4,16 @@ from datetime import datetime
 from typing import Any
 
 from core.db import execute, fetch_all, fetch_one
-from core.repositories._sql import Where, in_placeholders, like, paginate
+from core.repositories._sql import Where, in_placeholders, like, order_by, paginate
+
+# Сортировка списка сотрудников в веб-админке: ключ из запроса → выражение SQL.
+_USER_SORT = {
+    "name": "COALESCE(NULLIF(u.full_name, ''), u.username)",
+    "phone": "u.phone",
+    "role": "u.role",
+    "rate": "u.hourly_rate",
+    "status": "u.is_active",
+}
 
 # Колонки, которые разрешено менять через update_by_id / update_by_tg_id.
 _UPDATABLE_COLUMNS = {"username", "full_name", "phone", "hourly_rate", "role", "is_active"}
@@ -155,7 +164,9 @@ async def get_with_rate_int(user_id: int) -> dict[str, Any] | None:
     )
 
 
-async def search_page(*, query: str = "", status: str = "all", page: int, page_size: int) -> dict[str, Any]:
+async def search_page(
+    *, query: str = "", status: str = "all", page: int, page_size: int, sort: str = "", direction: str = ""
+) -> dict[str, Any]:
     where = Where()
     if query.strip():
         pattern = like(query)
@@ -171,7 +182,7 @@ async def search_page(*, query: str = "", status: str = "all", page: int, page_s
         FROM users u
         LEFT JOIN user_schedules s ON s.user_id = u.id AND s.is_active=1
         WHERE {where.sql}
-        ORDER BY u.is_active DESC, COALESCE(u.full_name, '') ASC, u.id DESC
+        ORDER BY {order_by(sort, direction, _USER_SORT, "u.is_active DESC, COALESCE(u.full_name, '') ASC, u.id DESC", 'u.id DESC')}
     """
     count_query = f"SELECT COUNT(*) AS cnt FROM users u WHERE {where.sql}"
     return await paginate(base_query, count_query, where.params, page, page_size)

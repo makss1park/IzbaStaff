@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, active_badge, role_badge, empty %}
+{% from '_ui.html' import icon, active_badge, role_badge, empty, js_th %}
 {% block title %}{{ employee.full_name or 'Сотрудник' }}{% endblock %}
 {% block content %}
 {% set wd = (schedule.weekdays_json if schedule else '')|string %}
@@ -67,16 +67,16 @@
 <div class="card mt">
   <div class="card-header"><h2>Последние зарплатные периоды</h2><a class="hint" href="/web/payroll?employee_id={{ employee.id }}">Все периоды →</a></div>
   <div class="table-wrap">
-    <table>
-      <thead><tr><th>Начало</th><th>Конец</th><th class="text-right">Часы</th><th class="text-right">Начислено</th><th class="text-right">Штрафы</th></tr></thead>
+    <table class="js-sort">
+      <thead><tr>{{ js_th('Начало', 'date') }}{{ js_th('Конец', 'date') }}{{ js_th('Часы', 'num', 'text-right') }}{{ js_th('Начислено', 'num', 'text-right') }}{{ js_th('Штрафы', 'num', 'text-right') }}</tr></thead>
       <tbody>
       {% for p in periods %}
         <tr>
-          <td class="nowrap">{{ p.start_at|dt }}</td>
-          <td class="nowrap">{% if p.end_at %}{{ p.end_at|dt }}{% else %}<span class="badge badge-green">Открыт</span>{% endif %}</td>
-          <td class="text-right num">{{ p.hours_worked|hours }}</td>
-          <td class="text-right num strong">{{ p.salary_amount|money }}</td>
-          <td class="text-right num {{ 'text-danger' if p.fines_amount and p.fines_amount|float > 0 }}">{{ p.fines_amount|money }}</td>
+          <td class="nowrap" data-sort-value="{{ p.start_at }}">{{ p.start_at|dt }}</td>
+          <td class="nowrap" data-sort-value="{{ p.end_at or '9999' }}">{% if p.end_at %}{{ p.end_at|dt }}{% else %}<span class="badge badge-green">Открыт</span>{% endif %}</td>
+          <td class="text-right num" data-sort-value="{{ p.hours_worked or 0 }}">{{ p.hours_worked|hours }}</td>
+          <td class="text-right num strong" data-sort-value="{{ p.salary_amount or 0 }}">{{ p.salary_amount|money }}</td>
+          <td data-sort-value="{{ p.fines_amount or 0 }}" class="text-right num {{ 'text-danger' if p.fines_amount and p.fines_amount|float > 0 }}">{{ p.fines_amount|money }}</td>
         </tr>
       {% else %}
         <tr><td colspan="5" class="empty-cell">{{ empty('Периодов пока нет', '', 'wallet') }}</td></tr>

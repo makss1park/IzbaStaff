@@ -50,3 +50,12 @@ async def paginate(
     offset = (page - 1) * page_size
     rows = await fetch_all(base_query + " LIMIT %s OFFSET %s", args + (page_size, offset))
     return {"items": rows, "page": page, "page_size": page_size, "total": total, "pages": pages}
+
+
+def order_by(sort: str, direction: str, columns: dict[str, str], default: str, tiebreak: str = "") -> str:
+    """ORDER BY по белому списку колонок; неизвестная колонка — порядок по умолчанию."""
+    column = columns.get((sort or "").strip())
+    if not column:
+        return default
+    clause = f"{column} {'ASC' if (direction or '').lower() == 'asc' else 'DESC'}"
+    return f"{clause}, {tiebreak}" if tiebreak else clause
