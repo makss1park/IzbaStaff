@@ -129,3 +129,14 @@
 {%- endmacro %}
 
 {%- macro sort_qs(filters) -%}{% if filters.get('sort') %}&sort={{ filters.sort|urlencode }}&dir={{ (filters.get('dir') or '')|urlencode }}{% endif %}{%- endmacro %}
+
+{#- Переключатель «Текущий период»: чекбокс в форме фильтров, сочетается с остальными фильтрами. -#}
+{% macro current_period_toggle(filters) -%}
+<div class="field">
+  <span class="field-label">&nbsp;</span>
+  <label class="chip-toggle" title="Только последний открытый зарплатный период каждого сотрудника">
+    <input type="checkbox" name="current" value="1" {% if filters.get('current') %}checked{% endif %}>
+    <span>{{ icon('calendar', 'icon-sm') }}Текущий период{{ icon('check', 'icon-sm chip-check') }}</span>
+  </label>
+</div>
+{%- endmacro %}

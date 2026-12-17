@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_ui.html' import icon, stat, person, empty, export_link, employee_select, date_range, reset_link, sort_th, sort_hidden, sort_qs %}
+{% from '_ui.html' import icon, stat, person, empty, export_link, employee_select, date_range, reset_link, sort_th, sort_hidden, sort_qs, current_period_toggle %}
 {% block title %}Зарплатные периоды{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -8,7 +8,7 @@
     <p class="subtitle">{{ (data.total or 0)|num }} {{ data.total|plural('период', 'периода', 'периодов') }} по фильтру</p>
   </div>
   <div class="actions">
-    {{ export_link('/web/payroll?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode) ~ '&status=' ~ (filters.status|urlencode) ~ sort_qs(filters)) }}
+    {{ export_link('/web/payroll?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode) ~ '&status=' ~ (filters.status|urlencode) ~ ('&current=1' if filters.current else '') ~ sort_qs(filters)) }}
   </div>
 </div>
 
@@ -24,8 +24,9 @@
     </select>
   </label>
   {{ date_range(filters) }}
+  {{ current_period_toggle(filters) }}
   {{ sort_hidden(filters) }}
-  {{ reset_link(filters, '/web/payroll', ['employee_id', 'status', 'date_from', 'date_to']) }}
+  {{ reset_link(filters, '/web/payroll', ['employee_id', 'status', 'date_from', 'date_to', 'current']) }}
 </form>
 
 <div class="grid grid-5">

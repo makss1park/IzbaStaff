@@ -28,6 +28,7 @@ async def shifts_list(
     date_to: str = Query(''),
     sort: str = Query(''),
     direction: str = Query('', alias='dir'),
+    current: str = Query(''),
     export: str | None = Query(None),
 ):
     normalized_employee_id = parse_employee_id(employee_id)
@@ -41,6 +42,7 @@ async def shifts_list(
         page_size=PAGE_SIZE,
         sort=sort,
         direction=direction,
+        current_period=current == '1',
     )
 
     if export == 'xlsx':
@@ -59,6 +61,7 @@ async def shifts_list(
             'status': status,
             'date_from': date_from,
             'date_to': date_to,
+            'current': '1' if current == '1' else '',
             'sort': sort,
             'dir': direction,
         },

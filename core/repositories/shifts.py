@@ -5,6 +5,7 @@ from typing import Any
 
 from core.db import execute, fetch_all, fetch_one
 from core.repositories._sql import Where, like, order_by, paginate
+from core.repositories.payroll import CURRENT_PERIOD_SQL
 
 # Сортировка списка смен в веб-админке: ключ из запроса → выражение SQL.
 _SHIFT_SORT = {
@@ -140,6 +141,7 @@ async def search_page(
     page_size: int,
     sort: str = "",
     direction: str = "",
+    current_period: bool = False,
 ) -> dict[str, Any]:
     where = Where()
     if employee_id:
@@ -155,6 +157,8 @@ async def search_page(
         where.add("DATE(s.opened_at) >= %s", date_from.strip())
     if date_to.strip():
         where.add("DATE(s.opened_at) <= %s", date_to.strip())
+    if current_period:
+        where.add(CURRENT_PERIOD_SQL.format(user_col="s.user_id", period_col="s.payroll_period_id"))
 
     base_query = f"""
         SELECT s.*, u.full_name, u.username, u.hourly_rate,

@@ -18,6 +18,12 @@ _PERIOD_SORT = {
 }
 
 
+# Текущий период сотрудника — как в get_open_period: последний открытый.
+CURRENT_PERIOD_SQL = (
+    "{period_col} = (SELECT MAX(cp.id) FROM payroll_periods cp WHERE cp.user_id = {user_col} AND cp.is_closed = 0)"
+)
+
+
 async def get_open_period(user_id: int) -> dict[str, Any] | None:
     return await fetch_one(
         "SELECT * FROM payroll_periods WHERE user_id=%s AND is_closed=0 ORDER BY id DESC LIMIT 1",
@@ -86,6 +92,7 @@ def _periods_where(
     date_from: str,
     date_to: str,
     status: str,
+    current_period: bool = False,
 ) -> Where:
     where = Where()
     if employee_id:
@@ -103,6 +110,8 @@ def _periods_where(
         where.add("p.is_closed=1")
     elif status == "previous_closed":
         where.add(_PREVIOUS_CLOSED_SQL)
+    if current_period:
+        where.add(CURRENT_PERIOD_SQL.format(user_col="p.user_id", period_col="p.id"))
     return where
 
 
@@ -117,6 +126,7 @@ async def search_page_with_summary(
     page_size: int,
     sort: str = "",
     direction: str = "",
+    current_period: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Страница периодов с начислениями и сводка по всем периодам, попавшим под фильтр."""
     where = _periods_where(
@@ -125,6 +135,7 @@ async def search_page_with_summary(
         date_from=date_from,
         date_to=date_to,
         status=status,
+        current_period=current_period,
     )
 
     base_query = f"""
