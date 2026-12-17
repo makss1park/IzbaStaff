@@ -1,24 +1,129 @@
 {% extends 'base.html' %}
+{% from '_ui.html' import icon, stat, person, empty %}
 {% block title %}Дашборд{% endblock %}
 {% block content %}
-<div class="header-row"><h1>Дашборд</h1></div>
-<div class="cards-grid">
-  <div class="card stat"><div class="label">Активные сотрудники</div><div class="value">{{ summary.active_users or 0 }}</div></div>
-  <div class="card stat"><div class="label">Сотрудники на смене</div><div class="value">{{ summary.active_shifts or 0 }}</div></div>
-  <div class="card stat"><div class="label">Всего отчетов</div><div class="value">{{ summary.reports_total or 0 }}</div></div>
+<div class="page-header">
+  <div>
+    <h1>Дашборд</h1>
+    <p class="subtitle">Сводка по персоналу, сменам и начислениям</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="/web/shifts?status=open">{{ icon('clock') }}Открытые смены</a>
+  </div>
 </div>
-<div class="cards-grid two-col">
-  <div class="card"><h3>Динамика начислений</h3><canvas id="salaryChart"></canvas></div>
-  <div class="card"><h3>Опоздания за 14 дней</h3><canvas id="lateChart"></canvas></div>
+
+<div class="grid grid-3">
+  {{ stat('Активные сотрудники', (summary.active_users or 0)|num, 'users') }}
+  {{ stat('Сейчас на смене', (summary.active_shifts or 0)|num, 'clock', 'green') }}
+  {{ stat('Всего отчётов', (summary.reports_total or 0)|num, 'camera', 'slate') }}
 </div>
-<div class="card"><h3>Топ сотрудников по заработку</h3>
-<table><thead><tr><th>Сотрудник</th><th>Часы</th><th>Начислено</th></tr></thead><tbody>
-{% for row in top_staff %}<tr><td>{{ row.full_name or '—' }}</td><td>{{ row.hours_worked or 0 }}</td><td>{{ row.salary_amount or 0 }}</td></tr>{% endfor %}
-</tbody></table></div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><h2>Начисления по месяцам</h2><span class="hint">за вычетом штрафов</span></div>
+    <div class="card-body"><div class="chart-box"><canvas id="salaryChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>Опоздания</h2><span class="hint">минуты, последние 14 дней</span></div>
+    <div class="card-body"><div class="chart-box"><canvas id="lateChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><h2>Топ сотрудников по заработку</h2><span class="hint">закрытые смены за всё время</span></div>
+  <div class="table-wrap">
+    <table class="table-hover">
+      <thead><tr><th style="width:56px">#</th><th>Сотрудник</th><th class="text-right">Часы</th><th class="text-right">Начислено</th></tr></thead>
+      <tbody>
+      {% for row in top_staff %}
+        <tr>
+          <td class="muted num">{{ loop.index }}</td>
+          <td>{{ person(row.full_name) }}</td>
+          <td class="text-right num">{{ row.hours_worked|hours if row.hours_worked is not none else '0' }}</td>
+          <td class="text-right num strong">{{ row.salary_amount|money }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty-cell">{{ empty('Пока нет данных', 'Появятся после первых закрытых смен', 'users') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script>
-const salaryData = {{ salary_chart_json|safe }};
-new Chart(document.getElementById('salaryChart'), {type:'bar', data:{labels: salaryData.map(x=>x.label), datasets:[{label:'Сумма', data: salaryData.map(x=>x.value)}]}});
-const lateData = {{ lateness_json|safe }};
-new Chart(document.getElementById('lateChart'), {type:'line', data:{labels: lateData.map(x=>x.label), datasets:[{label:'Минуты', data: lateData.map(x=>x.value)}]}});
+(function () {
+  const emptyPlugin = {
+    id: 'emptyState',
+    afterDraw(chart) {
+      const hasData = chart.data.datasets.some((d) => d.data.some((v) => Number(v) !== 0));
+      if (hasData) return;
+      const { ctx, chartArea: a } = chart;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.fillRect(a.left, a.top, a.right - a.left, a.bottom - a.top);
+      ctx.fillStyle = '#6b7280';
+      ctx.textAlign = 'center';
+      ctx.font = '500 13px ' + Chart.defaults.font.family;
+      ctx.fillText('Нет данных за период', (a.left + a.right) / 2, (a.top + a.bottom) / 2);
+      ctx.restore();
+    },
+  };
+
+  const salaryData = {{ salary_chart_json|safe }};
+  new Chart(document.getElementById('salaryChart'), {
+    type: 'bar',
+    data: {
+      labels: salaryData.map((x) => x.label),
+      datasets: [{
+        label: 'Сумма',
+        data: salaryData.map((x) => x.value),
+        backgroundColor: salaryData.map((x) => (Number(x.value) < 0 ? '#fca5a5' : '#818cf8')),
+        hoverBackgroundColor: salaryData.map((x) => (Number(x.value) < 0 ? '#f87171' : '#6366f1')),
+        borderRadius: 6,
+        maxBarThickness: 48,
+      }],
+    },
+    options: {
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { callback: (v) => fmtNum(v) } },
+      },
+      plugins: { tooltip: { callbacks: { label: (c) => fmtNum(c.parsed.y) } } },
+    },
+    plugins: [emptyPlugin],
+  });
+
+  const lateData = {{ lateness_json|safe }};
+  const lateCtx = document.getElementById('lateChart');
+  const gradient = lateCtx.getContext('2d').createLinearGradient(0, 0, 0, 260);
+  gradient.addColorStop(0, 'rgba(245, 158, 11, .25)');
+  gradient.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  new Chart(lateCtx, {
+    type: 'line',
+    data: {
+      labels: lateData.map((x) => x.label),
+      datasets: [{
+        label: 'Минуты',
+        data: lateData.map((x) => x.value),
+        borderColor: '#f59e0b',
+        backgroundColor: gradient,
+        fill: true,
+        tension: .35,
+        pointRadius: 3,
+        pointBackgroundColor: '#f59e0b',
+      }],
+    },
+    options: {
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, suggestedMax: 10, ticks: { precision: 0 } },
+      },
+      plugins: { tooltip: { callbacks: { label: (c) => fmtNum(c.parsed.y) + ' мин' } } },
+    },
+    plugins: [emptyPlugin],
+  });
+})();
 </script>
 {% endblock %}

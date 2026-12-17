@@ -1,40 +1,86 @@
+{%- from '_ui.html' import icon -%}
+{%- set path = request.url.path.rstrip('/') -%}
+{%- macro nav_item(href, label, icon_name) -%}
+{%- set active = (path == href) if href == '/web' else (path == href or path.startswith(href ~ '/')) -%}
+<a href="{{ href }}" class="{{ 'active' if active }}" {% if active %}aria-current="page"{% endif %}>{{ icon(icon_name) }}<span>{{ label }}</span></a>
+{%- endmacro -%}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Shift CRM{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+  <title>{% block title %}Shift CRM{% endblock %} · Shift CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}?v=3">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 <div class="layout">
-  <aside class="sidebar">
-    <div class="brand">Shift CRM</div>
-    <nav>
-      <a href="/web">Дашборд</a>
-      <a href="/web/employees">Сотрудники</a>
-      <a href="/web/reports">Отчеты</a>
-      <a href="/web/catalogs">Каталоги</a>
-      <a href="/web/shifts">Смены</a>
-      <a href="/web/payroll">Зарплатные периоды</a>
-      <a href="/web/settings">Настройки</a>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/web"><span class="brand-mark">{{ icon('clock') }}</span>Shift CRM</a>
+    <nav class="nav">
+      {{ nav_item('/web', 'Дашборд', 'dashboard') }}
+      <div class="nav-section">Персонал</div>
+      {{ nav_item('/web/employees', 'Сотрудники', 'users') }}
+      {{ nav_item('/web/shifts', 'Смены', 'clock') }}
+      {{ nav_item('/web/payroll', 'Зарплатные периоды', 'wallet') }}
+      <div class="nav-section">Контент</div>
+      {{ nav_item('/web/reports', 'Отчёты', 'camera') }}
+      {{ nav_item('/web/catalogs', 'Каталоги', 'folder') }}
+      <div class="nav-section">Система</div>
+      {{ nav_item('/web/settings', 'Настройки', 'settings') }}
       {% if current_admin and current_admin.role == 'superadmin' %}
-      <a href="/web/admins">Веб-админы</a>
+      {{ nav_item('/web/admins', 'Веб-админы', 'shield') }}
       {% endif %}
     </nav>
+    {% if current_admin %}
     <div class="sidebar-footer">
-      {% if current_admin %}
-      <div>{{ current_admin.username }}</div>
-      <div class="muted">{{ current_admin.role }}</div>
-      <a href="/web/logout">Выйти</a>
-      {% endif %}
+      <div class="user-chip">
+        <span class="avatar">{{ current_admin.username|initials }}</span>
+        <div class="user-chip-text">
+          <div class="user-chip-name">{{ current_admin.username }}</div>
+          <div class="user-chip-role">{{ current_admin.role|role_label }}</div>
+        </div>
+        <a class="logout" href="/web/logout" title="Выйти" aria-label="Выйти">{{ icon('logout') }}</a>
+      </div>
     </div>
+    {% endif %}
   </aside>
-  <main class="content">{% block content %}{% endblock %}</main>
+  <div class="backdrop" data-nav-close></div>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost btn-icon" data-nav-toggle aria-label="Меню">{{ icon('menu') }}</button>
+      <span class="brand-mark">{{ icon('clock', 'icon-sm') }}</span>Shift CRM
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
 </div>
 <script>
 (function () {
+  // Мобильное меню
+  document.querySelectorAll('[data-nav-toggle]').forEach((el) => el.addEventListener('click', () => document.body.classList.toggle('nav-open')));
+  document.querySelectorAll('[data-nav-close]').forEach((el) => el.addEventListener('click', () => document.body.classList.remove('nav-open')));
+
+  // Клик по строке таблицы открывает карточку
+  document.querySelectorAll('tr[data-href]').forEach((row) => {
+    row.classList.add('row-link');
+    row.addEventListener('click', (event) => {
+      if (event.target.closest('a, button, input, select, form, label')) return;
+      if (window.getSelection && String(window.getSelection())) return;
+      window.location.href = row.dataset.href;
+    });
+  });
+
+  // Подтверждение действий
+  document.querySelectorAll('form[data-confirm]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+
+  // Автоприменение фильтров
   const forms = document.querySelectorAll('.auto-submit-filters');
   forms.forEach((form) => {
     let timer = null;
@@ -81,7 +127,23 @@
       });
     });
   });
+
+  // Общий стиль графиков
+  if (window.Chart) {
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = '#6b7280';
+    Chart.defaults.borderColor = '#eef0f3';
+    Chart.defaults.maintainAspectRatio = false;
+    Chart.defaults.plugins.legend.display = false;
+    Chart.defaults.plugins.tooltip.backgroundColor = '#111827';
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
+    Chart.defaults.plugins.tooltip.displayColors = false;
+  }
+  window.fmtNum = (v) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(v || 0);
 })();
 </script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

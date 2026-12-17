@@ -1,38 +1,46 @@
 {% extends 'base.html' %}
-{% block title %}Отчеты{% endblock %}
+{% from '_ui.html' import icon, person, empty, export_link, employee_select, date_range, reset_link %}
+{% block title %}Отчёты{% endblock %}
 {% block content %}
-<div class="header-row">
-  <h1>Отчеты</h1>
-  <div class="actions-row">
-    <form method="post" action="/web/reports/generate-photo-urls">
-      <button type="submit">Сгенерировать photo_public_url</button>
+<div class="page-header">
+  <div>
+    <h1>Отчёты</h1>
+    <p class="subtitle">{{ (data.total or 0)|num }} {{ data.total|plural('отчёт', 'отчёта', 'отчётов') }} по фильтру</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="/web/reports/generate-photo-urls" data-confirm="Сгенерировать публичные ссылки на фото для всех отчётов без ссылки?">
+      <button type="submit" class="btn btn-secondary" title="Скачать фото из Telegram и проставить photo_public_url">{{ icon('refresh') }}Сгенерировать ссылки на фото</button>
     </form>
-    <a class="button secondary" href="/web/reports?export=xlsx&employee={{ filters.employee }}&employee_id={{ filters.employee_id }}&employee_label={{ filters.employee_label }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}">Экспорт в Excel</a>
+    {{ export_link('/web/reports?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode)) }}
   </div>
 </div>
-{% if flash %}
-<div class="notice">{{ flash }}</div>
-{% endif %}
-<form class="filters auto-submit-filters" method="get">
-  {% include '_employee_dropdown.html' %}
-  <input type="date" name="date_from" value="{{ filters.date_from }}">
-  <input type="date" name="date_to" value="{{ filters.date_to }}">
+
+{% if flash %}<div class="alert alert-info">{{ icon('info') }}<span>{{ flash }}</span></div>{% endif %}
+
+<form class="card toolbar auto-submit-filters" method="get">
+  {{ employee_select(filters, employee_options) }}
+  {{ date_range(filters) }}
+  {{ reset_link(filters, '/web/reports', ['employee_id', 'date_from', 'date_to']) }}
 </form>
-<div class="cards-grid report-grid">
+
+<div class="media-grid">
   {% for item in data['items'] %}
-  <div class="card report-card">
+  <article class="card media-card">
     {% if item.photo_web_url %}
-      <img src="{{ item.photo_web_url }}" alt="report" loading="lazy">
-    {% elif item.photo_file_id %}
-      <div class="placeholder">Фото сохранено только в Telegram</div>
+      <a class="media-thumb" href="{{ item.photo_web_url }}" target="_blank" rel="noopener"><img src="{{ item.photo_web_url }}" alt="Фото отчёта" loading="lazy"></a>
     {% else %}
-      <div class="placeholder">Нет фото</div>
+      <div class="media-thumb"><div class="placeholder">{{ icon('send' if item.photo_file_id else 'image') }}<span>{{ 'Фото сохранено только в Telegram' if item.photo_file_id else 'Нет фото' }}</span></div></div>
     {% endif %}
-    <div class="report-meta"><strong>{{ item.full_name or item.username or '—' }}</strong><span>{{ item.created_at }}</span></div>
-    <p>{{ item.description }}</p>
-  </div>
+    <div class="media-body">
+      <div class="media-meta">
+        {{ person(item.full_name or item.username) }}
+        <span class="nowrap">{{ item.created_at|dt }}</span>
+      </div>
+      {% if item.description %}<p class="media-text" title="{{ item.description }}">{{ item.description }}</p>{% else %}<p class="muted">Без описания</p>{% endif %}
+    </div>
+  </article>
   {% else %}
-  <div class="card">Ничего не найдено</div>
+  <div class="card span-all">{{ empty('Отчётов не найдено', 'Попробуйте изменить фильтры', 'camera') }}</div>
   {% endfor %}
 </div>
 {% include '_pagination.html' %}

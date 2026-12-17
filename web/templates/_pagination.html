@@ -1,11 +1,28 @@
-{% if data.pages > 1 %}
-<div class="pagination">
-  {% for p in range(1, data.pages + 1) %}
-    {% if p == data.page %}
-      <span class="page active">{{ p }}</span>
-    {% else %}
-      <a class="page" href="?page={{ p }}{% for key, value in filters.items() %}{% if value %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ p }}</a>
-    {% endif %}
-  {% endfor %}
-</div>
-{% endif %}
+{%- from '_ui.html' import icon -%}
+{%- if data.pages and data.pages > 1 -%}
+{%- set ns = namespace(qs='') -%}
+{%- for key, value in (filters or {}).items() -%}{%- if value -%}{%- set ns.qs = ns.qs ~ '&' ~ (key|urlencode) ~ '=' ~ (value|string|urlencode) -%}{%- endif -%}{%- endfor -%}
+{%- set current = data.page -%}
+{%- set last = data.pages -%}
+<nav class="pagination" aria-label="Страницы">
+  <div class="pagination-info">
+    {% if data.total is defined and data.page_size is defined %}
+      {% set first_item = (current - 1) * data.page_size + 1 %}
+      {% set last_item = [current * data.page_size, data.total]|min %}
+      {{ first_item|num }}–{{ last_item|num }} из {{ data.total|num }}
+    {% else %}Страница {{ current }} из {{ last }}{% endif %}
+  </div>
+  <div class="pages">
+    {% if current > 1 %}<a class="page" href="?page={{ current - 1 }}{{ ns.qs }}" aria-label="Назад">{{ icon('chevron-left', 'icon-sm') }}</a>{% else %}<span class="page disabled">{{ icon('chevron-left', 'icon-sm') }}</span>{% endif %}
+    {% set ns2 = namespace(prev=0) %}
+    {% for p in range(1, last + 1) %}
+      {% if p == 1 or p == last or (p >= current - 2 and p <= current + 2) %}
+        {% if ns2.prev and p - ns2.prev > 1 %}<span class="page gap">…</span>{% endif %}
+        {% if p == current %}<span class="page active" aria-current="page">{{ p }}</span>{% else %}<a class="page" href="?page={{ p }}{{ ns.qs }}">{{ p }}</a>{% endif %}
+        {% set ns2.prev = p %}
+      {% endif %}
+    {% endfor %}
+    {% if current < last %}<a class="page" href="?page={{ current + 1 }}{{ ns.qs }}" aria-label="Вперёд">{{ icon('chevron-right', 'icon-sm') }}</a>{% else %}<span class="page disabled">{{ icon('chevron-right', 'icon-sm') }}</span>{% endif %}
+  </div>
+</nav>
+{%- endif -%}

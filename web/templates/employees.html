@@ -1,13 +1,53 @@
 {% extends 'base.html' %}
+{% from '_ui.html' import icon, person, active_badge, role_badge, empty, export_link, reset_link %}
 {% block title %}Сотрудники{% endblock %}
 {% block content %}
-<div class="header-row"><h1>Сотрудники</h1><a class="button secondary" href="/web/employees?export=xlsx&q={{ filters.q }}&status={{ filters.status }}">Экспорт в Excel</a></div>
-<form class="filters auto-submit-filters" method="get">
-  <input type="text" name="q" placeholder="Имя, username, телефон" value="{{ filters.q }}">
-  <select name="status"><option value="all" {% if filters.status == 'all' %}selected{% endif %}>Все</option><option value="active" {% if filters.status == 'active' %}selected{% endif %}>Активные</option><option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Неактивные</option></select>
+<div class="page-header">
+  <div>
+    <h1>Сотрудники</h1>
+    <p class="subtitle">{{ (data.total or 0)|num }} {{ data.total|plural('сотрудник', 'сотрудника', 'сотрудников') }}</p>
+  </div>
+  <div class="actions">
+    {{ export_link('/web/employees?export=xlsx&q=' ~ (filters.q|urlencode) ~ '&status=' ~ (filters.status|urlencode)) }}
+  </div>
+</div>
+
+<form class="card toolbar auto-submit-filters" method="get">
+  <label class="field grow">
+    <span>Поиск</span>
+    <div class="input-icon">{{ icon('search', 'icon-sm') }}<input type="text" name="q" placeholder="Имя, username, телефон" value="{{ filters.q }}"></div>
+  </label>
+  <label class="field">
+    <span>Статус</span>
+    <select name="status">
+      <option value="all" {% if filters.status == 'all' %}selected{% endif %}>Все</option>
+      <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Активные</option>
+      <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Неактивные</option>
+    </select>
+  </label>
+  {{ reset_link(filters, '/web/employees', ['q', 'status']) }}
 </form>
-<div class="card"><table><thead><tr><th>ID</th><th>ФИО</th><th>Телефон</th><th>Роль</th><th>Ставка</th><th>Активность</th><th></th></tr></thead><tbody>
-{% for item in data['items'] %}<tr><td>{{ item.id }}</td><td>{{ item.full_name or '—' }}</td><td>{{ item.phone or '—' }}</td><td>{{ item.role }}</td><td>{{ item.hourly_rate|round|int }}</td><td>{{ 'Да' if item.is_active else 'Нет' }}</td><td><a href="/web/employees/{{ item.id }}">Открыть</a></td></tr>{% endfor %}
-</tbody></table></div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="table-hover">
+      <thead><tr><th>Сотрудник</th><th>Телефон</th><th>Роль</th><th class="text-right">Ставка в час</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+      {% for item in data['items'] %}
+        <tr data-href="/web/employees/{{ item.id }}">
+          <td>{{ person(item.full_name, ('@' ~ item.username) if item.username else 'ID ' ~ item.id) }}</td>
+          <td class="nowrap">{{ item.phone or '—' }}</td>
+          <td>{{ role_badge(item.role) }}</td>
+          <td class="text-right num">{{ item.hourly_rate|money }}</td>
+          <td>{{ active_badge(item.is_active) }}</td>
+          <td class="cell-actions"><a class="row-arrow" href="/web/employees/{{ item.id }}" aria-label="Открыть">{{ icon('chevron-right') }}</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty-cell">{{ empty() }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% include '_pagination.html' %}
 {% endblock %}

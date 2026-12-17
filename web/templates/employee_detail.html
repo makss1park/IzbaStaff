@@ -1,30 +1,103 @@
 {% extends 'base.html' %}
-{% block title %}Сотрудник{% endblock %}
+{% from '_ui.html' import icon, active_badge, role_badge, empty %}
+{% block title %}{{ employee.full_name or 'Сотрудник' }}{% endblock %}
 {% block content %}
-<div class="header-row"><h1>{{ employee.full_name or 'Сотрудник' }}</h1><a class="button secondary" href="/web/employees">Назад</a></div>
-<div class="cards-grid two-col">
+{% set wd = (schedule.weekdays_json if schedule else '')|string %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumbs"><a href="/web/employees">{{ icon('arrow-left', 'icon-sm') }}Сотрудники</a></div>
+    <div class="profile">
+      <span class="avatar lg">{{ employee.full_name|initials }}</span>
+      <div>
+        <h1>{{ employee.full_name or 'Сотрудник' }}</h1>
+        <div class="profile-meta">
+          {{ role_badge(employee.role) }}
+          {{ active_badge(employee.is_active) }}
+          {% if employee.username %}<span>@{{ employee.username }}</span>{% endif %}
+          {% if employee.phone %}<span>· {{ employee.phone }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="/web/shifts?employee_id={{ employee.id }}">{{ icon('clock') }}Смены</a>
+    <a class="btn btn-secondary" href="/web/payroll?employee_id={{ employee.id }}">{{ icon('wallet') }}Зарплата</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
   <div class="card">
-    <h3>Основные данные</h3>
-    <form method="post" action="/web/employees/{{ employee.id }}/edit" class="stack-form">
-      <label>ФИО<input type="text" name="full_name" value="{{ employee.full_name or '' }}"></label>
-      <label>Телефон<input type="text" name="phone" value="{{ employee.phone or '' }}"></label>
-      <label>Ставка<input type="number" step="0.01" name="hourly_rate" value="{{ employee.hourly_rate or 0 }}"></label>
-      <label class="checkbox"><input type="checkbox" name="is_active" value="1" {% if employee.is_active %}checked{% endif %}> Активен</label>
-      <button type="submit">Сохранить</button>
+    <div class="card-header"><h2>Основные данные</h2></div>
+    <form method="post" action="/web/employees/{{ employee.id }}/edit" class="card-body form">
+      <label class="field"><span>ФИО</span><input type="text" name="full_name" value="{{ employee.full_name or '' }}"></label>
+      <div class="form-row">
+        <label class="field"><span>Телефон</span><input type="text" name="phone" value="{{ employee.phone or '' }}" placeholder="+7 900 000-00-00"></label>
+        <label class="field"><span>Ставка в час</span><input type="number" step="0.01" min="0" name="hourly_rate" value="{{ employee.hourly_rate or 0 }}"></label>
+      </div>
+      <label class="switch">
+        <span class="switch-text">Активен<small>Неактивные сотрудники не получают уведомления бота</small></span>
+        <input type="checkbox" name="is_active" value="1" {% if employee.is_active %}checked{% endif %}>
+        <span class="switch-ui"></span>
+      </label>
+      <div class="form-actions"><button type="submit">{{ icon('check') }}Сохранить</button></div>
     </form>
   </div>
+
   <div class="card">
-    <h3>График</h3>
-    <form method="post" action="/web/employees/{{ employee.id }}/schedule" class="stack-form">
-      <label>Дни недели<input type="text" name="weekdays_json" value="{{ schedule.weekdays_json if schedule else '' }}"></label>
-      <label>Начало<input type="text" name="start_time" value="{{ schedule.start_time if schedule else '09:00' }}"></label>
-      <label>Конец<input type="text" name="end_time" value="{{ schedule.end_time if schedule else '18:00' }}"></label>
-      <button type="submit">Сохранить график</button>
+    <div class="card-header"><h2>График работы</h2>{% if not schedule %}<span class="badge badge-gray">Не задан</span>{% endif %}</div>
+    <form method="post" action="/web/employees/{{ employee.id }}/schedule" class="card-body form" id="scheduleForm">
+      <div class="field">
+        <span class="field-label">Рабочие дни</span>
+        <div class="weekdays">
+          {% for d, name in [(1, 'Пн'), (2, 'Вт'), (3, 'Ср'), (4, 'Чт'), (5, 'Пт'), (6, 'Сб'), (7, 'Вс')] %}
+          <label class="weekday"><input type="checkbox" value="{{ d }}" data-weekday {% if (d|string) in wd %}checked{% endif %}><span>{{ name }}</span></label>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="weekdays_json" value="{{ wd }}">
+      </div>
+      <div class="form-row">
+        <label class="field"><span>Начало</span><input type="time" name="start_time" value="{{ schedule.start_time if schedule else '09:00' }}"></label>
+        <label class="field"><span>Конец</span><input type="time" name="end_time" value="{{ schedule.end_time if schedule else '18:00' }}"></label>
+      </div>
+      <div class="form-actions"><button type="submit">{{ icon('calendar') }}Сохранить график</button></div>
     </form>
   </div>
 </div>
-<div class="card"><h3>Последние зарплатные периоды</h3>
-<table><thead><tr><th>Начало</th><th>Конец</th><th>Часы</th><th>Начислено</th><th>Штрафы</th></tr></thead><tbody>
-{% for p in periods %}<tr><td>{{ p.start_at }}</td><td>{{ p.end_at or '—' }}</td><td>{{ p.hours_worked }}</td><td>{{ p.salary_amount }}</td><td>{{ p.fines_amount }}</td></tr>{% endfor %}
-</tbody></table></div>
+
+<div class="card mt">
+  <div class="card-header"><h2>Последние зарплатные периоды</h2><a class="hint" href="/web/payroll?employee_id={{ employee.id }}">Все периоды →</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Начало</th><th>Конец</th><th class="text-right">Часы</th><th class="text-right">Начислено</th><th class="text-right">Штрафы</th></tr></thead>
+      <tbody>
+      {% for p in periods %}
+        <tr>
+          <td class="nowrap">{{ p.start_at|dt }}</td>
+          <td class="nowrap">{% if p.end_at %}{{ p.end_at|dt }}{% else %}<span class="badge badge-green">Открыт</span>{% endif %}</td>
+          <td class="text-right num">{{ p.hours_worked|hours }}</td>
+          <td class="text-right num strong">{{ p.salary_amount|money }}</td>
+          <td class="text-right num {{ 'text-danger' if p.fines_amount and p.fines_amount|float > 0 }}">{{ p.fines_amount|money }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty-cell">{{ empty('Периодов пока нет', '', 'wallet') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById('scheduleForm');
+  const hidden = form.querySelector('input[name="weekdays_json"]');
+  const sync = () => {
+    const days = [...form.querySelectorAll('[data-weekday]:checked')].map((el) => Number(el.value));
+    hidden.value = JSON.stringify(days);
+  };
+  form.querySelectorAll('[data-weekday]').forEach((el) => el.addEventListener('change', sync));
+  form.addEventListener('submit', sync);
+})();
+</script>
 {% endblock %}

@@ -1,22 +1,62 @@
 {% extends 'base.html' %}
+{% from '_ui.html' import icon, stat, person, empty, export_link, employee_select, date_range, reset_link %}
 {% block title %}Зарплатные периоды{% endblock %}
 {% block content %}
-<div class="header-row"><h1>Зарплатные периоды</h1><a class="button secondary" href="/web/payroll?export=xlsx&employee={{ filters.employee }}&employee_id={{ filters.employee_id }}&employee_label={{ filters.employee_label }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}">Экспорт в Excel</a></div>
-<form class="filters auto-submit-filters" method="get">
-  {% include '_employee_dropdown.html' %}
-  <select name="status"><option value="all" {% if filters.status == 'all' %}selected{% endif %}>Все</option><option value="open" {% if filters.status == 'open' %}selected{% endif %}>Только открытые</option><option value="closed" {% if filters.status == 'closed' %}selected{% endif %}>Все закрытые</option><option value="previous_closed" {% if filters.status == 'previous_closed' %}selected{% endif %}>Предыдущий закрытый от открытого</option></select>
-  <input type="date" name="date_from" value="{{ filters.date_from }}">
-  <input type="date" name="date_to" value="{{ filters.date_to }}">
-</form>
-<div class="cards-grid five-col">
-  <div class="card stat"><div class="label">Штрафы</div><div class="value">{{ summary.total_fines_amount or 0 }}</div></div>
-  <div class="card stat"><div class="label">К выплате</div><div class="value">{{ summary.total_net_amount or 0 }}</div></div>
-  <div class="card stat"><div class="label">Часы</div><div class="value">{{ summary.total_hours or 0 }}</div></div>
-  <div class="card stat"><div class="label">Начислено</div><div class="value">{{ summary.total_salary_amount or 0 }}</div></div>
-  <div class="card stat"><div class="label">Смены</div><div class="value">{{ summary.total_shifts or 0 }}</div></div>
+<div class="page-header">
+  <div>
+    <h1>Зарплатные периоды</h1>
+    <p class="subtitle">{{ (data.total or 0)|num }} {{ data.total|plural('период', 'периода', 'периодов') }} по фильтру</p>
+  </div>
+  <div class="actions">
+    {{ export_link('/web/payroll?export=xlsx&employee=' ~ (filters.employee|urlencode) ~ '&employee_id=' ~ (filters.employee_id|string|urlencode) ~ '&employee_label=' ~ (filters.employee_label|urlencode) ~ '&date_from=' ~ (filters.date_from|urlencode) ~ '&date_to=' ~ (filters.date_to|urlencode) ~ '&status=' ~ (filters.status|urlencode)) }}
+  </div>
 </div>
-<div class="card"><table><thead><tr><th>Сотрудник</th><th>Период</th><th>Смены</th><th>Часы</th><th>Начислено</th><th>Штрафы</th><th>К выплате</th><th></th></tr></thead><tbody>
-{% for item in data['items'] %}<tr><td>{{ item.full_name or item.username or '—' }}</td><td>{{ item.start_at }} — {{ item.end_at or 'открыт' }}</td><td>{{ item.shift_count }}</td><td>{{ item.hours_worked }}</td><td>{{ item.salary_amount }}</td><td>{{ item.fines_amount }}</td><td>{{ item.net_amount }}</td><td><a href="/web/payroll/{{ item.id }}">Открыть</a></td></tr>{% else %}<tr><td colspan="8" class="muted">Ничего не найдено</td></tr>{% endfor %}
-</tbody></table></div>
+
+<form class="card toolbar auto-submit-filters" method="get">
+  {{ employee_select(filters, employee_options) }}
+  <label class="field grow">
+    <span>Статус</span>
+    <select name="status">
+      <option value="all" {% if filters.status == 'all' %}selected{% endif %}>Все</option>
+      <option value="open" {% if filters.status == 'open' %}selected{% endif %}>Только открытые</option>
+      <option value="closed" {% if filters.status == 'closed' %}selected{% endif %}>Все закрытые</option>
+      <option value="previous_closed" {% if filters.status == 'previous_closed' %}selected{% endif %}>Предыдущий закрытый от открытого</option>
+    </select>
+  </label>
+  {{ date_range(filters) }}
+  {{ reset_link(filters, '/web/payroll', ['employee_id', 'status', 'date_from', 'date_to']) }}
+</form>
+
+<div class="grid grid-5">
+  {{ stat('К выплате', summary.total_net_amount|money, 'wallet', 'green', 'negative' if (summary.total_net_amount or 0)|float < 0 else '') }}
+  {{ stat('Начислено', summary.total_salary_amount|money, 'coins') }}
+  {{ stat('Штрафы', summary.total_fines_amount|money, 'minus-circle', 'red') }}
+  {{ stat('Часы', summary.total_hours|hours if summary.total_hours is not none else '0', 'timer', 'slate') }}
+  {{ stat('Смены', (summary.total_shifts or 0)|num, 'clock', 'slate') }}
+</div>
+
+<div class="card mt">
+  <div class="table-wrap">
+    <table class="table-hover">
+      <thead><tr><th>Сотрудник</th><th>Период</th><th class="text-right">Смены</th><th class="text-right">Часы</th><th class="text-right">Начислено</th><th class="text-right">Штрафы</th><th class="text-right">К выплате</th><th></th></tr></thead>
+      <tbody>
+      {% for item in data['items'] %}
+        <tr data-href="/web/payroll/{{ item.id }}">
+          <td>{{ person(item.full_name or item.username) }}</td>
+          <td class="nowrap">{{ item.start_at|dt }} — {% if item.end_at %}{{ item.end_at|dt }}{% else %}<span class="badge badge-green">открыт</span>{% endif %}</td>
+          <td class="text-right num">{{ item.shift_count|num }}</td>
+          <td class="text-right num">{{ item.hours_worked|hours }}</td>
+          <td class="text-right num">{{ item.salary_amount|money }}</td>
+          <td class="text-right num {{ 'text-danger' if item.fines_amount and item.fines_amount|float > 0 }}">{{ item.fines_amount|money }}</td>
+          <td class="text-right num strong {{ 'text-danger' if (item.net_amount or 0)|float < 0 }}">{{ item.net_amount|money }}</td>
+          <td class="cell-actions"><a class="row-arrow" href="/web/payroll/{{ item.id }}" aria-label="Открыть">{{ icon('chevron-right') }}</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty-cell">{{ empty() }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% include '_pagination.html' %}
 {% endblock %}

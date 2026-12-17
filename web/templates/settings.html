@@ -1,18 +1,45 @@
 {% extends 'base.html' %}
+{% from '_ui.html' import icon, empty %}
 {% block title %}Настройки{% endblock %}
 {% block content %}
-<div class="header-row"><h1>Настройки</h1></div>
-<div class="card">
-  <form method="post" action="/web/settings/save" class="stack-form">
-    <label>
-      Количество дней для последних отчетов
-      <input type="number" min="1" max="365" name="latest_reports_days" value="{{ latest_reports_days }}">
-    </label>
-
-    <div class="actions-row">
-      <button type="submit">Сохранить</button>
-    </div>
-  </form>
+<div class="page-header">
+  <div>
+    <h1>Настройки</h1>
+    <p class="subtitle">Параметры работы бота и админки</p>
+  </div>
 </div>
-<div class="card"><table><thead><tr><th>Ключ</th><th>Значение</th><th>Обновлено</th></tr></thead><tbody>{% for row in settings_rows %}<tr><td>{{ row.key }}</td><td>{{ row.value }}</td><td>{{ row.updated_at }}</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="grid grid-sidebar-left">
+  <div class="card">
+    <div class="card-header"><h2>Отчёты</h2></div>
+    <form method="post" action="/web/settings/save" class="card-body form">
+      <label class="field">
+        <span>Период «последних отчётов», дней</span>
+        <input type="number" min="1" max="365" name="latest_reports_days" value="{{ latest_reports_days }}">
+        <span class="field-hint">Сколько дней назад бот показывает отчёты в разделе последних. От 1 до 365.</span>
+      </label>
+      <div class="form-actions"><button type="submit">{{ icon('check') }}Сохранить</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>Все параметры</h2><span class="hint">только просмотр</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ключ</th><th>Значение</th><th>Обновлено</th></tr></thead>
+        <tbody>
+        {% for row in settings_rows %}
+          <tr>
+            <td><code>{{ row.key }}</code></td>
+            <td style="word-break:break-word">{{ row.value }}</td>
+            <td class="nowrap muted">{{ row.updated_at|dt }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="empty-cell">{{ empty('Параметров пока нет', '', 'settings') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}
